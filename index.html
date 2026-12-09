@@ -234,9 +234,9 @@
                         </div>
                     </div>
 
-                    <!-- CAIXAS DINÂMICAS PARA UNIDADES E TEMPO DE CADA PLACA -->
+                    <!-- CAIXAS DINÂMICAS PARA CADA PLACA -->
                     <div id="platesTimeContainer" class="bg-brand-bg p-4 rounded-xl border border-brand-accent/30 space-y-3">
-                        <label class="block text-xs uppercase tracking-wider text-brand-primary font-semibold">Configuração de cada Placa (Unidades e Tempo):</label>
+                        <label class="block text-xs uppercase tracking-wider text-brand-primary font-semibold">Configuração de cada Placa (Título, Tempo, Unidades e Observação):</label>
                         <div id="plateInputsGrid" class="space-y-3">
                             <!-- Gerado via JavaScript -->
                         </div>
@@ -267,7 +267,7 @@
                 <div class="mb-6 pb-4 border-b border-brand-accent/25 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
                         <h2 class="font-serif text-2xl font-bold text-brand-dark">Pedidos em Fila Ativa</h2>
-                        <p class="text-brand-primary text-sm">💡 Dica: Arraste os cards para cima ou para baixo para reorganizar a ordem de impressão.</p>
+                        <p class="text-brand-primary text-sm">💡 Arraste os cards para reordenar. Clique no título da placa para ver tempo, unidades e observação.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <div id="totalHoursSummary" class="text-xs font-semibold bg-brand-bg px-4 py-2 rounded-xl border border-brand-accent/40 text-brand-dark">
@@ -908,34 +908,71 @@
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
+        function escapeAttr(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        window.showPlateDetails = function(itemId, plateIndex) {
+            const item = allQueueItems.find(q => q.id === itemId);
+            if (!item || !item.platesDetails || !item.platesDetails[plateIndex]) return;
+
+            const plate = item.platesDetails[plateIndex];
+            const title = (plate.title && plate.title.trim()) ? plate.title.trim() : `Placa ${plateIndex + 1}`;
+            const time = plate.time || 'Não informado';
+            const units = plate.units || 1;
+            const obs = (plate.note && plate.note.trim()) ? plate.note.trim() : 'Nenhuma';
+
+            alert(`Placa: ${title}\nTempo: ${time}\nUnidades: ${units} un\nObservação: ${obs}`);
+        }
+
         window.generatePlateTimeInputs = function(existingDetails = null) {
             const platesCount = parseInt(document.getElementById('queuePlates').value) || 1;
             const container = document.getElementById('plateInputsGrid');
             container.innerHTML = '';
 
             for (let i = 1; i <= platesCount; i++) {
+                let defaultTitle = '';
                 let defaultTime = '';
                 let defaultUnits = 1;
+                let defaultNote = '';
+
                 if (existingDetails && existingDetails[i - 1]) {
+                    defaultTitle = existingDetails[i - 1].title || '';
                     defaultTime = existingDetails[i - 1].time || '';
                     defaultUnits = existingDetails[i - 1].units || 1;
+                    defaultNote = existingDetails[i - 1].note || '';
                 }
 
                 const div = document.createElement('div');
-                div.className = "flex flex-col sm:flex-row items-center gap-2 bg-brand-card p-3 rounded-xl border border-brand-accent/30";
+                div.className = "bg-brand-card p-3.5 rounded-xl border border-brand-accent/30 space-y-3";
                 div.innerHTML = `
-                    <span class="text-xs font-bold text-brand-dark w-20">Placa ${i}:</span>
-                    <div class="flex items-center gap-2 w-full">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <span class="text-xs font-bold text-brand-dark w-20 flex-shrink-0">Placa ${i}:</span>
                         <div class="flex-grow">
-                            <label class="block text-[10px] uppercase text-brand-primary font-semibold mb-1">Tempo da Placa</label>
-                            <input type="text" id="plateTime_${i}" value="${defaultTime}" required placeholder="Ex: 3h 30min"
+                            <label class="block text-[10px] uppercase text-brand-primary font-semibold mb-1">Título da Placa (Opcional)</label>
+                            <input type="text" id="plateTitle_${i}" value="${escapeAttr(defaultTitle)}" placeholder="Ex: Base da jangada"
                                 class="w-full px-3 py-2 bg-brand-bg border border-brand-accent/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-primary/50 text-brand-dark">
                         </div>
-                        <div class="w-32 flex-shrink-0">
+                        <div class="sm:w-40 flex-shrink-0">
+                            <label class="block text-[10px] uppercase text-brand-primary font-semibold mb-1">Tempo da Placa</label>
+                            <input type="text" id="plateTime_${i}" value="${escapeAttr(defaultTime)}" required placeholder="Ex: 3h 30min"
+                                class="w-full px-3 py-2 bg-brand-bg border border-brand-accent/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-primary/50 text-brand-dark">
+                        </div>
+                        <div class="sm:w-28 flex-shrink-0">
                             <label class="block text-[10px] uppercase text-brand-primary font-semibold mb-1">Qtd. Unidades</label>
                             <input type="number" min="1" id="plateUnits_${i}" value="${defaultUnits}" required placeholder="Ex: 4"
                                 class="w-full px-3 py-2 bg-brand-bg border border-brand-accent/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-primary/50 text-brand-dark">
                         </div>
+                    </div>
+                    <div class="sm:pl-20">
+                        <label class="block text-[10px] uppercase text-brand-primary font-semibold mb-1">Observação da Placa (Opcional)</label>
+                        <input type="text" id="plateNote_${i}" value="${escapeAttr(defaultNote)}" placeholder="Ex: Trocar cor na camada 45, usar brim..."
+                            class="w-full px-3 py-2 bg-brand-bg border border-brand-accent/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-primary/50 text-brand-dark">
                     </div>
                 `;
                 container.appendChild(div);
@@ -1006,7 +1043,6 @@
                             const [movedItem] = allQueueItems.splice(draggedIndex, 1);
                             allQueueItems.splice(targetIndex, 0, movedItem);
 
-                            // Atualizar prioridades no Firebase com base na nova posição
                             try {
                                 for (let i = 0; i < allQueueItems.length; i++) {
                                     const qItem = allQueueItems[i];
@@ -1048,10 +1084,10 @@
                                     : `background-color: ${stockFil.colorCode}; opacity: 0.4; text-decoration: line-through;`;
 
                                 filamentsHtml += `
-                                    <span onclick="alert('Filamento: ${stockFil.name}\\nStatus: ${statusText}')" title="${stockFil.name} - ${statusText}" class="w-5 h-5 rounded-full inline-block border-2 border-brand-dark/40 cursor-pointer shadow-sm relative transform hover:scale-110 transition flex items-center justify-center" style="${styleExtras}">
+                                    <span onclick="alert('Filamento: ${escapeAttr(stockFil.name)}\\nStatus: ${escapeAttr(statusText)}')" title="${escapeAttr(stockFil.name)} - ${escapeAttr(statusText)}" class="w-5 h-5 rounded-full inline-block border-2 border-brand-dark/40 cursor-pointer shadow-sm relative transform hover:scale-110 transition flex items-center justify-center" style="${styleExtras}">
                                         ${!isAvailable ? '<i class="fa-solid fa-slash text-red-600 text-[10px] absolute"></i>' : ''}
                                     </span>
-                                    <span class="text-xs font-medium text-brand-dark">${stockFil.name}</span>
+                                    <span class="text-xs font-medium text-brand-dark">${escapeAttr(stockFil.name)}</span>
                                 `;
                             }
                         });
@@ -1066,14 +1102,18 @@
                         item.platesDetails.forEach((plate, index) => {
                             const isChecked = plate.done ? 'checked' : '';
                             const lineThrough = plate.done ? 'line-through opacity-60' : '';
+                            const plateTitle = (plate.title && plate.title.trim()) ? plate.title.trim() : `Placa ${index + 1}`;
+                            const hasNote = plate.note && plate.note.trim().length > 0;
                             
                             totalQueueHours += parseHoursToNumber(plate.time);
 
                             platesHtml += `
-                                <label class="flex items-center gap-1.5 bg-brand-card px-2.5 py-1 rounded-lg border border-brand-accent/40 text-xs cursor-pointer" onclick="event.stopPropagation()">
-                                    <input type="checkbox" ${isChecked} onchange="togglePlateDone('${item.id}', ${index})" class="rounded text-brand-primary focus:ring-brand-primary/50">
-                                    <span class="${lineThrough}">P${index + 1}: ${plate.time} (${plate.units} un)</span>
-                                </label>
+                                <div class="flex items-center gap-1.5 bg-brand-card px-2.5 py-1 rounded-lg border border-brand-accent/40 text-xs" onclick="event.stopPropagation()">
+                                    <input type="checkbox" ${isChecked} onchange="togglePlateDone('${item.id}', ${index})" class="rounded text-brand-primary focus:ring-brand-primary/50 cursor-pointer">
+                                    <button type="button" onclick="showPlateDetails('${item.id}', ${index})" title="Clique para ver tempo, unidades e observação" class="${lineThrough} font-medium text-brand-dark hover:text-brand-primary underline decoration-dotted cursor-pointer text-left">
+                                        ${escapeAttr(plateTitle)}${hasNote ? ' <i class="fa-regular fa-note-sticky text-brand-primary text-[10px]"></i>' : ''}
+                                    </button>
+                                </div>
                             `;
                         });
                         platesHtml += `</div>`;
@@ -1090,11 +1130,11 @@
                             <div class="space-y-1 flex-grow">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     ${priorityBadge}
-                                    <h3 class="font-serif font-bold text-brand-dark text-base">${item.product}</h3>
-                                    <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold border ${badgeColor}">${item.payment}</span>
+                                    <h3 class="font-serif font-bold text-brand-dark text-base">${escapeAttr(item.product)}</h3>
+                                    <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold border ${badgeColor}">${escapeAttr(item.payment)}</span>
                                     ${deliveryBadge}
                                 </div>
-                                <p class="text-xs text-brand-primary"><i class="fa-solid fa-user mr-1"></i> Cliente: <strong>${item.client}</strong> • Qtd Total: <strong>${item.qty} un</strong></p>
+                                <p class="text-xs text-brand-primary"><i class="fa-solid fa-user mr-1"></i> Cliente: <strong>${escapeAttr(item.client)}</strong> • Qtd Total: <strong>${item.qty} un</strong></p>
                                 ${filamentsHtml}
                                 ${platesHtml}
                             </div>
@@ -1143,8 +1183,10 @@
             let platesDetails = [];
 
             for (let i = 1; i <= platesCount; i++) {
-                const timeVal = document.getElementById(`plateTime_${i}`) ? document.getElementById(`plateTime_${i}`).value : '3h';
+                const titleVal = document.getElementById(`plateTitle_${i}`) ? document.getElementById(`plateTitle_${i}`).value.trim() : '';
+                const timeVal = document.getElementById(`plateTime_${i}`) ? document.getElementById(`plateTime_${i}`).value.trim() : '3h';
                 const unitsVal = document.getElementById(`plateUnits_${i}`) ? parseInt(document.getElementById(`plateUnits_${i}`).value) || 1 : 1;
+                const noteVal = document.getElementById(`plateNote_${i}`) ? document.getElementById(`plateNote_${i}`).value.trim() : '';
                 
                 let isDone = false;
                 if (editingId) {
@@ -1154,7 +1196,7 @@
                     }
                 }
 
-                platesDetails.push({ time: timeVal, units: unitsVal, done: isDone });
+                platesDetails.push({ title: titleVal, time: timeVal, units: unitsVal, note: noteVal, done: isDone });
             }
 
             let newPriority = allQueueItems.length + 1;
